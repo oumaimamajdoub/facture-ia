@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Facture IA</title>
+<style>
+  body { font: 17px/1.5 system-ui, sans-serif; max-width: 720px; margin: 0 auto; padding: 32px 16px; color: #1c2733; background: #fff; }
+  h1 { margin: 0; font-size: 28px; }
+  form { display: flex; gap: 8px; margin: 24px 0 12px; }
+  input { flex: 1; min-width: 0; font: inherit; padding: 10px 12px; border: 1px solid #7b8794; border-radius: 6px; }
+  button { font: inherit; cursor: pointer; padding: 10px 16px; border: 1px solid #0b5c4a; border-radius: 6px; background: #0b5c4a; color: #fff; }
+  button:disabled { opacity: .6; cursor: wait; }
+  .exemples { display: flex; flex-wrap: wrap; gap: 8px; }
+  .exemples button { background: #fff; color: #0b5c4a; font-size: 15px; padding: 6px 12px; }
+  #reponse { white-space: pre-wrap; margin: 28px 0 16px; }
+  pre { background: #f1f4f6; padding: 12px; border-radius: 6px; overflow-x: auto; font-size: 14px; }
+</style>
+</head>
+<body>
+<h1>Facture IA</h1>
+<p>Pose une question sur une facture. L'agent interroge le service Java, puis explique le résultat.</p>
+<form id="formulaire">
+  <input id="question" aria-label="Ta question" maxlength="1000" required placeholder="Vérifie la facture F-2026-002">
+  <button>Envoyer</button>
+</form>
+<div class="exemples">
+  <button type="button">Quelles factures existent ?</button>
+  <button type="button">Vérifie la facture F-2026-001</button>
+  <button type="button">Vérifie la facture F-2026-002</button>
+</div>
+<div id="reponse" role="status"></div>
+<details id="trace" hidden>
+  <summary>Résultats du service Java (à comparer avec la réponse)</summary>
+  <pre id="outils"></pre>
+</details>
+<script>
+const $ = id => document.getElementById(id);
+const boutons = document.querySelectorAll("button");
+
+$("formulaire").addEventListener("submit", async e => {
+  e.preventDefault();
+  boutons.forEach(b => b.disabled = true);
+  $("trace").hidden = true;
+  $("reponse").textContent = "L'agent réfléchit… (cela peut prendre une minute ou plus sur un PC sans carte graphique)";
+  try {
+    const r = await fetch("/api/question", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({question: $("question").value})
+    });
+    const d = await r.json();
+    $("reponse").textContent = d.erreur || d.reponse;
+    if (d.outils && d.outils.length) {
+      $("outils").textContent = JSON.stringify(d.outils, null, 2);
+      $("trace").hidden = false;
+    }
+  } catch {
+    $("reponse").textContent = "Le service ne répond pas. Réessaie dans un instant.";
+  } finally {
+    boutons.forEach(b => b.disabled = false);
+  }
+});
+
+document.querySelectorAll(".exemples button").forEach(b => b.addEventListener("click", () => {
+  $("question").value = b.textContent;
+  $("formulaire").requestSubmit();
+}));
+</script>
+</body>
+</html>
