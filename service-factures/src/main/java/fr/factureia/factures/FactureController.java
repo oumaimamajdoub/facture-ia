@@ -16,22 +16,22 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/api/factures")
 public class FactureController {
 
-    private final FactureRepository repository;
+    private final FactureService factures;
     private final ControleFacture controle;
 
-    public FactureController(FactureRepository repository, ControleFacture controle) {
-        this.repository = repository;
+    public FactureController(FactureService factures, ControleFacture controle) {
+        this.factures = factures;
         this.controle = controle;
     }
 
     @GetMapping
     public List<Facture> lister() {
-        return repository.lister();
+        return factures.lister();
     }
 
     @GetMapping("/{numero}")
     public Facture lire(@PathVariable("numero") String numero) {
-        return repository.trouver(numero).orElseThrow(() ->
+        return factures.trouver(numero).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Facture introuvable : " + numero));
     }
 
@@ -46,7 +46,7 @@ public class FactureController {
         if (facture.numero() == null || facture.numero().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le numéro de facture est obligatoire");
         }
-        if (!repository.ajouter(facture)) {
+        if (!factures.ajouter(facture)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Ce numéro de facture existe déjà");
         }
         return facture;
