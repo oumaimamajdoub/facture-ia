@@ -5,3 +5,6 @@ __pycache__/
 .idea/
 .vscode/
 .env
+node_modules/
+dist/
+.angular/

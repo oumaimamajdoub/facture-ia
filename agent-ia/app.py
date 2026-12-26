@@ -1,14 +1,9 @@
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, request
 
 import agent
 
 app = Flask(__name__)
 app.json.ensure_ascii = False
-
-
-@app.get("/")
-def accueil():
-    return render_template("index.html")
 
 
 @app.get("/sante")

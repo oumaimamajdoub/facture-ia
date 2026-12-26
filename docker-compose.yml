@@ -1,4 +1,11 @@
 services:
+  interface:
+    build: ./interface-web
+    ports:
+      - "4200:8080"
+    depends_on:
+      - factures
+
   factures:
     build: ./service-factures
     ports:
@@ -30,8 +37,6 @@ services:
       FACTURES_URL: http://factures:8080
       OLLAMA_URL: http://ollama:11434
       MODELE: ${MODELE:-qwen2.5:3b}
-    ports:
-      - "8000:8000"
     depends_on:
       factures:
         condition: service_started
