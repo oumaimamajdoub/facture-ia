@@ -1,0 +1,16 @@
+{
+  "numero": "F-2026-004",
+  "dateEmission": "2026-12-20",
+  "vendeur": "Exemple Services SARL",
+  "sirenVendeur": "123456782",
+  "client": "Client Fictif SAS",
+  "sirenClient": "987654324",
+  "adresseClient": "1 rue de l'Exemple, 75000 Paris",
+  "categorieOperation": "PS",
+  "lignes": [
+    { "designation": "Formation Angular (jour)", "quantite": 3, "prixUnitaireHt": 400.00, "tauxTva": 20 }
+  ],
+  "totalHt": 1200.00,
+  "totalTva": 240.00,
+  "totalTtc": 1400.00
+}
