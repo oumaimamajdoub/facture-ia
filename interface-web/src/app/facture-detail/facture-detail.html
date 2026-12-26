@@ -1,0 +1,86 @@
+<article class="carte">
+  <div class="titre">
+    <div>
+      <h2>Facture {{ facture().numero }}</h2>
+      <p class="gris">
+        @if (facture().dateEmission; as date) {
+          Émise le {{ date | date: 'd MMMM yyyy' }}
+        } @else {
+          <span class="erreur">Date absente</span>
+        }
+      </p>
+    </div>
+    <span class="statut" [class.ok]="controle().conforme" [class.ko]="!controle().conforme">
+      {{ controle().conforme ? 'Conforme' : 'À corriger' }}
+    </span>
+  </div>
+
+  <dl>
+    <div>
+      <dt>Vendeur</dt>
+      <dd>{{ facture().vendeur ?? 'Absent' }}</dd>
+      <dd class="gris">SIREN : {{ facture().sirenVendeur ?? 'absent' }}</dd>
+    </div>
+    <div>
+      <dt>Client</dt>
+      <dd>{{ facture().client ?? 'Absent' }}</dd>
+      <dd class="gris">{{ facture().adresseClient ?? 'Adresse absente' }}</dd>
+      <dd class="gris">SIREN : {{ facture().sirenClient ?? 'absent' }}</dd>
+    </div>
+    <div>
+      <dt>Opération</dt>
+      <dd>{{ categorie() ?? 'Absente' }}</dd>
+    </div>
+  </dl>
+
+  <div class="defilement">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Désignation</th>
+          <th scope="col" class="nombre">Quantité</th>
+          <th scope="col" class="nombre">Prix HT</th>
+          <th scope="col" class="nombre">TVA</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (ligne of facture().lignes; track $index) {
+          <tr>
+            <td>{{ ligne.designation }}</td>
+            <td class="nombre">{{ ligne.quantite | number }}</td>
+            <td class="nombre">{{ ligne.prixUnitaireHt | currency: 'EUR' }}</td>
+            <td class="nombre">{{ ligne.tauxTva | number }} %</td>
+          </tr>
+        }
+      </tbody>
+      <tfoot>
+        @for (total of totaux(); track total.nom) {
+          <tr>
+            <th scope="row" colspan="2">{{ total.nom }}</th>
+            <td colspan="2" class="nombre">
+              @if (total.attendu; as attendu) {
+                @if (total.lu !== null) {
+                  <s>{{ total.lu | currency: 'EUR' }}</s>
+                }
+                <strong class="erreur">attendu : {{ attendu | currency: 'EUR' }}</strong>
+              } @else {
+                {{ total.lu | currency: 'EUR' }}
+              }
+            </td>
+          </tr>
+        }
+      </tfoot>
+    </table>
+  </div>
+
+  @if (!controle().conforme) {
+    <section>
+      <h3>Erreurs trouvées par le service Java</h3>
+      <ul>
+        @for (anomalie of controle().anomalies; track anomalie.code + $index) {
+          <li>{{ anomalie.message }}</li>
+        }
+      </ul>
+    </section>
+  }
+</article>

@@ -1,0 +1,34 @@
+<section class="carte">
+  <h2>Demander à l'agent IA</h2>
+  <form (ngSubmit)="envoyer()">
+    <input
+      name="question"
+      aria-label="Ta question"
+      maxlength="1000"
+      required
+      [ngModel]="question()"
+      (ngModelChange)="question.set($event)"
+    />
+    <button [disabled]="enCours()">Envoyer</button>
+  </form>
+
+  <div aria-live="polite">
+    @if (enCours()) {
+      <p class="attente">L'agent réfléchit… Cela peut prendre une minute ou plus sans carte graphique.</p>
+    }
+    @if (erreur(); as message) {
+      <p class="erreur">{{ message }}</p>
+    }
+    @if (reponse(); as r) {
+      <p class="reponse">{{ r.reponse }}</p>
+      @if (r.outils.length) {
+        <details>
+          <summary>Voir les données Java utilisées par l'agent</summary>
+          <pre>{{ r.outils | json }}</pre>
+        </details>
+      } @else {
+        <p class="attente">L'agent n'a consulté aucune facture pour cette réponse.</p>
+      }
+    }
+  </div>
+</section>

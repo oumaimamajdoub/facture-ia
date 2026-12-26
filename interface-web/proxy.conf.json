@@ -1,0 +1,4 @@
+{
+  "/api/factures": { "target": "http://localhost:8080" },
+  "/api/question": { "target": "http://localhost:8000" }
+}

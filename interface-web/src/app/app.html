@@ -1,0 +1,50 @@
+<header>
+  <h1>Facture IA</h1>
+  <p>Le service Java contrôle les factures, l'agent IA explique les erreurs.</p>
+</header>
+
+<main>
+  @switch (etat()) {
+    @case ('chargement') {
+      <p role="status">Chargement des factures…</p>
+    }
+    @case ('erreur') {
+      <div class="carte" role="alert">
+        <p class="erreur">Le service des factures ne répond pas.</p>
+        <button type="button" (click)="charger()">Réessayer</button>
+      </div>
+    }
+    @case ('pret') {
+      <nav aria-label="Factures">
+        @for (f of factures(); track f.facture.numero) {
+          <button
+            type="button"
+            [class.active]="f.facture.numero === numeroChoisi()"
+            [attr.aria-current]="f.facture.numero === numeroChoisi() ? 'true' : null"
+            (click)="numeroChoisi.set(f.facture.numero)"
+          >
+            <span class="numero">{{ f.facture.numero }}</span>
+            <span class="montant">{{ f.facture.totalTtc | currency: 'EUR' }}</span>
+            <span class="client">{{ f.facture.client ?? 'Client absent' }}</span>
+            <span class="statut" [class.ok]="f.controle.conforme" [class.ko]="!f.controle.conforme">
+              @if (f.controle.conforme) {
+                Conforme
+              } @else {
+                {{ f.controle.anomalies.length }} erreur{{ f.controle.anomalies.length > 1 ? 's' : '' }}
+              }
+            </span>
+          </button>
+        } @empty {
+          <p>Aucune facture.</p>
+        }
+      </nav>
+
+      @if (choisie(); as c) {
+        <div class="contenu">
+          <app-facture-detail [facture]="c.facture" [controle]="c.controle" />
+          <app-question-ia [numero]="c.facture.numero" />
+        </div>
+      }
+    }
+  }
+</main>
