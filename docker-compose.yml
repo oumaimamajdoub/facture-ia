@@ -8,8 +8,29 @@ services:
 
   factures:
     build: ./service-factures
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://base:5432/factures
+      SPRING_DATASOURCE_USERNAME: factures
+      SPRING_DATASOURCE_PASSWORD: ${MOT_DE_PASSE_BASE:-local}
     ports:
       - "8080:8080"
+    depends_on:
+      base:
+        condition: service_healthy
+
+  base:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: factures
+      POSTGRES_USER: factures
+      POSTGRES_PASSWORD: ${MOT_DE_PASSE_BASE:-local}
+    volumes:
+      - donnees:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "factures", "-d", "factures"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
 
   ollama:
     image: ollama/ollama
@@ -44,4 +65,5 @@ services:
         condition: service_completed_successfully
 
 volumes:
+  donnees:
   modeles:
