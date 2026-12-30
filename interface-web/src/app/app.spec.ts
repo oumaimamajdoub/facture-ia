@@ -2,6 +2,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { vi } from 'vitest';
+
 import { App } from './app';
 import { Facture, ResultatControle } from './modeles';
 
@@ -33,6 +35,7 @@ describe('Facture IA', () => {
   let page: HTMLElement;
 
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     TestBed.configureTestingModule({
       imports: [App],
       providers: [provideHttpClient(), provideHttpClientTesting()],
@@ -42,7 +45,10 @@ describe('Facture IA', () => {
     page = fixture.nativeElement;
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    vi.useRealTimers();
+  });
 
   async function chargerLesFactures() {
     http.expectOne('/api/factures').flush([facture('F-1', 200), facture('F-2', 180)]);
@@ -102,5 +108,32 @@ describe('Facture IA', () => {
     expect(requete.cancelled).toBe(true);
     expect(page.querySelector('.reponse')).toBeNull();
     expect(page.querySelector<HTMLButtonElement>('form button')!.disabled).toBe(false);
+  });
+
+  it('affiche une facture arrivée par Kafka sans changer la facture ouverte', async () => {
+    await chargerLesFactures();
+    page.querySelector<HTMLButtonElement>('nav button')!.click();
+
+    vi.advanceTimersByTime(5000);
+    http.expectOne('/api/factures').flush([facture('F-1', 200), facture('F-3', 200)]);
+    http.expectOne('/api/factures/F-1/controle').flush(CONFORME);
+    http.expectOne('/api/factures/F-3/controle').flush({ ...CONFORME, numero: 'F-3' });
+    await fixture.whenStable();
+
+    const numeros = [...page.querySelectorAll('nav .numero')].map((n) => n.textContent);
+    expect(numeros).toEqual(['F-1', 'F-3']);
+    expect(page.querySelector('article h2')?.textContent).toContain('F-1');
+  });
+
+  it("garde les factures à l'écran si une actualisation échoue", async () => {
+    await chargerLesFactures();
+    vi.advanceTimersByTime(5000);
+    http.expectOne('/api/factures').flush(null, { status: 502, statusText: 'Bad Gateway' });
+    await fixture.whenStable();
+    expect(page.querySelectorAll('nav button').length).toBe(2);
+
+    // L'actualisation continue après l'erreur.
+    vi.advanceTimersByTime(5000);
+    await chargerLesFactures();
   });
 });
