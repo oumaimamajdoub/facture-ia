@@ -24,6 +24,8 @@ flowchart LR
     A <--> O[Modèle de langage<br>Ollama]
     A --> J[Service factures<br>Java / Spring Boot]
     J --> B[(PostgreSQL)]
+    L[Autres logiciels] --> K[[Kafka]]
+    K <--> J
 ```
 
 **L'IA ne calcule rien.** Elle comprend la question, choisit un outil et explique le résultat. Les règles et les montants sont vérifiés en Java, par du code testé. L'interface affiche aussi le résultat brut du service Java, pour pouvoir vérifier la réponse de l'IA.
@@ -36,7 +38,7 @@ Il faut seulement [Docker Desktop](https://www.docker.com/products/docker-deskto
 docker compose up --build
 ```
 
-Ouvrir ensuite http://localhost:4200. Les factures s'affichent tout de suite. L'agent IA, lui, attend le téléchargement du modèle, qui peut être long la première fois.
+Ouvrir ensuite http://localhost:4200. Les factures s'affichent dès que la base et Kafka sont prêts. L'agent IA, lui, attend le téléchargement du modèle, qui peut être long la première fois.
 
 Pour utiliser un autre modèle Ollama compatible avec les outils, créer un fichier `.env` contenant par exemple `MODELE=qwen3:4b`.
 
@@ -58,6 +60,32 @@ Exemple d'ajout, avec une facture dont le total TTC est faux :
 ```bash
 curl -X POST -H "Content-Type: application/json" --data "@docs/exemple-facture.json" http://localhost:8080/api/factures
 ```
+
+## Recevoir des factures avec Kafka
+
+D'autres logiciels peuvent déposer leurs factures dans Kafka, sans attendre la réponse du service Java.
+
+| File (topic) | Contenu |
+|---|---|
+| `factures-recues` | Les factures à traiter, en JSON |
+| `factures-controlees` | Le résultat du contrôle de chaque facture |
+| `factures-en-erreur` | Les messages impossibles à traiter |
+
+Avec le projet lancé et l'interface ouverte, envoyer une facture :
+
+```bash
+docker compose exec -T kafka /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server kafka:9092 --topic factures-recues < "docs/facture-kafka.json"
+```
+
+Elle apparaît dans l'interface en quelques secondes. Pour voir les résultats publiés (`Ctrl + C` pour arrêter) :
+
+```bash
+docker compose exec kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server kafka:9092 --topic factures-controlees --from-beginning
+```
+
+- **Un message reçu deux fois** ne crée pas de doublon : le numéro de facture est unique.
+- **Une panne passagère** ne perd pas la facture : le service réessaie 5 fois avant de la mettre de côté.
+- **Un message illisible** est mis de côté dans `factures-en-erreur` et ne bloque pas les suivants.
 
 ## Base de données
 
@@ -82,7 +110,7 @@ cd agent-ia && pip install -r requirements-dev.txt && python -m pytest
 cd interface-web && npm ci && npm test -- --watch=false
 ```
 
-Les tests de la base utilisent un vrai PostgreSQL, lancé par Testcontainers. Ils sont ignorés si Docker n'est pas démarré.
+Les tests de la base et des messages utilisent un vrai PostgreSQL et un vrai Kafka, lancés par Testcontainers. Ils sont ignorés si Docker n'est pas démarré.
 
 ## Développer l'interface
 
@@ -99,6 +127,7 @@ npm start
 - Projet de démonstration : les contrôles ne couvrent pas toutes les règles légales.
 - Les factures sont en JSON. Les formats officiels (Factur-X, UBL, CII) ne sont pas encore lus.
 - Les exemples sont fictifs. Une facture enregistrée ne peut pas encore être modifiée ni supprimée.
+- Les messages Kafka sont effacés par `docker compose down`. Les factures déjà enregistrées, elles, restent dans PostgreSQL.
 - Un petit modèle peut mal formuler une réponse : le résultat du service Java fait foi.
 
 ## Versions
@@ -106,5 +135,5 @@ npm start
 - [x] Version 1 : service Java et agent IA
 - [x] Version 2 : interface Angular et tests automatiques
 - [x] Version 3 : PostgreSQL, pour conserver les factures
-- [ ] Version 4 : Kafka, pour contrôler les factures dès leur arrivée
+- [x] Version 4 : Kafka, pour contrôler les factures dès leur arrivée
 - [ ] Version 5 : Jenkins et Kubernetes
