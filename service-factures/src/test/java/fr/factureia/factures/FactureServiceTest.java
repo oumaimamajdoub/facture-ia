@@ -9,10 +9,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.testcontainers.junit.jupiter.Container;
+import org.springframework.context.annotation.Import;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import fr.factureia.factures.ResultatControle.Anomalie;
 
@@ -21,12 +19,9 @@ import fr.factureia.factures.ResultatControle.Anomalie;
  * Sans Docker (par exemple pendant la construction de l'image), ces tests sont ignorés.
  */
 @SpringBootTest
+@Import(ConteneursDeTest.class)
 @Testcontainers(disabledWithoutDocker = true)
 class FactureServiceTest {
-
-    @Container
-    @ServiceConnection
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:17-alpine");
 
     @Autowired
     private FactureService factures;

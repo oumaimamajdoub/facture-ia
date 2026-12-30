@@ -18,7 +18,11 @@ final class Exemples {
     }
 
     static Facture sansSirenEtTvaFausse() {
-        return facture("T-002", null, "PS", "1000.00", "180.00", "1180.00",
+        return sansSirenEtTvaFausse("T-002");
+    }
+
+    static Facture sansSirenEtTvaFausse(String numero) {
+        return facture(numero, null, "PS", "1000.00", "180.00", "1180.00",
                 ligne("Audit informatique (jour)", "2", "500.00", "20"));
     }
 
